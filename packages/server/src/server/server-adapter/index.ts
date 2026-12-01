@@ -347,6 +347,10 @@ function retainRequestWhileBodyIsOpen(response: Response, request: Request): Res
     // Read from the route's body only when the adapter asks for a chunk.
     { highWaterMark: 0 },
   );
+  // Keep `retained` reachable from the returned body. Otherwise a bundler sees
+  // that nothing ever reads `retained.request` and drops the `request`
+  // argument at the call site during tree-shaking (#31937).
+  Object.defineProperty(body, '__retained', { value: retained, enumerable: false });
   return new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
 }
 
